@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Level Scout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- This rule lets the page talk ONLY to itself and to the map picture server. Nothing can be uploaded anywhere else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: https://tile.openstreetmap.org; media-src 'self' blob: mediastream:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d1f19">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Level Scout">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. START -->
+<section id="scr-start" class="screen show">
+  <div class="center">
+    <img src="icon-180.png" alt="" class="logo">
+    <h1>Level Scout</h1>
+    <p id="install" class="note" hidden><b>Add me to your Home Screen first.</b><br>Tap the Share button, then “Add to Home Screen”. Then open me from the new icon.</p>
+    <p class="lead">Tap Start. Then tap <b>Allow</b> each time the phone asks.</p>
+    <ul class="asks">
+      <li id="ask-motion"><span>🧭</span> Compass <b></b></li>
+      <li id="ask-camera"><span>📷</span> Camera <b></b></li>
+      <li id="ask-location"><span>📍</span> Location <b></b></li>
+    </ul>
+    <button id="btn-start" class="big go">Start</button>
+    <div id="fix" class="note" hidden></div>
+  </div>
+</section>
+
+<!-- 2. MAIN -->
+<section id="scr-main" class="screen">
+  <div id="cam">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="chips">
+      <span id="chip-dir" class="chip">🧭 --</span>
+      <span id="chip-gps" class="chip">📍 waiting</span>
+      <span id="chip-num" class="chip" hidden>🖼 0</span>
+    </div>
+    <div id="flash"></div>
+    <div id="count" hidden></div>
+  </div>
+  <div id="mapbox">
+    <div id="map"></div>
+    <div id="nomap" hidden>No map pictures. Recording still works.</div>
+    <button id="btn-center" aria-label="Center the map on me">◎</button>
+  </div>
+  <div id="banner" role="status" hidden></div>
+  <div id="bar">
+    <div id="idle">
+      <div id="modes" role="group" aria-label="How are you moving?">
+        <button data-mode="walk"><i>🚶</i>Walk</button>
+        <button data-mode="run"><i>🏃</i>Run</button>
+        <button data-mode="bike"><i>🚴</i>Bike</button>
+        <button data-mode="car"><i>🚗</i>Car passenger</button>
+      </div>
+      <button id="btn-rec" class="big rec"><span class="dot"></span>Record</button>
+      <div id="nav">
+        <button id="btn-list">📁 My recordings</button>
+        <button id="btn-spots">🏠 Private spots</button>
+        <button id="btn-set" aria-label="Settings">⚙️</button>
+      </div>
+    </div>
+    <div id="live" hidden>
+      <div id="stats"><b id="st-time">0:00</b><span id="st-dist">0 ft</span></div>
+      <button id="btn-photo" class="big photo">📷 Photo</button>
+      <button id="btn-stop" class="big stop"><span id="hold"></span><em>Hold to stop</em></button>
+      <!-- VERSION 2: quick tag buttons (store, house, tree, traffic light, park, sign) go here -->
+      <div id="tags" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. LIST -->
+<section id="scr-list" class="screen page">
+  <header><button class="back" data-go="main">‹ Back</button><h2>My recordings</h2></header>
+  <div id="space" class="note"></div>
+  <div id="recs"></div>
+</section>
+
+<!-- 4. ONE RECORDING -->
+<section id="scr-detail" class="screen page">
+  <header><button class="back" data-go="list">‹ Back</button><h2>Recording</h2></header>
+  <h3 id="d-name"></h3>
+  <p id="d-info"></p>
+  <button id="d-send" class="big go">Send to Claude</button>
+  <button id="d-video" class="big plain">Save video to phone</button>
+  <div class="two"><button id="d-rename" class="plain">Change name</button><button id="d-del" class="danger">Delete</button></div>
+  <p class="small">Tap a picture to see it big or delete it.</p>
+  <div id="d-thumbs"></div>
+</section>
+
+<!-- 5. SEND / SAVE -->
+<section id="scr-send" class="screen page">
+  <header><button class="back" data-go="detail">‹ Back</button><h2 id="s-title">Send to Claude</h2></header>
+  <p id="s-msg" class="lead"></p>
+  <progress id="s-prog" max="1" value="0" hidden></progress>
+  <div id="s-parts"></div>
+</section>
+
+<!-- 6. PRIVATE SPOTS -->
+<section id="scr-spots" class="screen page">
+  <header><button class="back" data-go="main">‹ Back</button><h2>Private spots</h2></header>
+  <p>Nothing is saved within about 500 feet of these. They never leave this phone.</p>
+  <button id="sp-here" class="big go">I'm at a private spot now</button>
+  <p class="small">Or move the map until the ✛ is on the place. Then tap the button under the map.</p>
+  <div id="spmapbox"><div id="spmap"></div><div id="cross">✛</div></div>
+  <button id="sp-map" class="big plain">Mark the ✛ place</button>
+  <div id="spots"></div>
+</section>
+
+<!-- 7. SETTINGS -->
+<section id="scr-set" class="screen page">
+  <header><button class="back" data-go="main">‹ Back</button><h2>Settings</h2></header>
+  <label class="row"><span>Record sound<small>Off is best for privacy</small></span><input type="checkbox" id="set-sound"></label>
+  <label class="row"><span>Map pictures<small>They load from OpenStreetMap, so its server can see which area you look at. Off = no map pictures.</small></span><input type="checkbox" id="set-map"></label>
+  <div class="row"><span>Turn pictures<small>Only use this if saved pictures come out sideways</small></span><button id="set-turn" class="plain">0°</button></div>
+  <button id="set-beep" class="big plain">Test the beeps</button>
+  <div class="note">
+    <b>If something is blocked</b>
+    <div id="helpfix"></div>
+  </div>
+  <p class="note"><b>Careful!</b> If you delete the Level Scout icon from your phone, all recordings are deleted too.</p>
+  <p class="small">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Map tool: Leaflet. <span id="ver"></span></p>
+</section>
+
+<dialog id="dlg"><div id="dlg-body"></div><div id="dlg-btns"></div></dialog>
+
+<script src="leaflet.js"></script>
+<script src="logic.js"></script>
+<script src="db.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
