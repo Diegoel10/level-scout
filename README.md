@@ -20,3 +20,4 @@ Never upload recordings, `location.json` files or picture sheets to this reposit
 - `leaflet.js`, `leaflet.css` - map tool (license in `leaflet-license.txt`)
 
 Room for version 2: `tags` on every still and recording, an empty `areas` store in `db.js`, and a `#tags` spot on the recording screen.
+
